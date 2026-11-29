@@ -1,11 +1,20 @@
-// SONAR-3 token launch radar — entry point.
+// SONAR-4 token launch radar — entry point.
 //
 // Reads the sealed snapshot, prices every launch-eligible protocol that
-// records no token with the SONAR-3 model (lib/model.ts), attaches a farm plan to each row — hand
-// researched where the farmbook has one (lib/farmbook.ts), a clearly labelled
-// category template otherwise (lib/templates.ts) — then writes board.json and
-// data.js, copies dashboard/ and screenshots/ into the output, and writes
-// dossier.json last with the kit's unmodified buildDossier.
+// records no token with the SONAR model (lib/model.ts, maths unchanged from
+// SONAR-3), attaches a farm plan to each row — hand researched where the
+// farmbook has one (lib/farmbook.ts), a clearly labelled category template
+// otherwise (lib/templates.ts) — then writes board.json and data.js, copies
+// dashboard/ and screenshots/ into the output, and writes dossier.json last
+// with the kit's unmodified buildDossier. SONAR-4 adds an integrity block to
+// the metadata: the gate self-check below counts what it verifies (rank
+// contiguity, implied-value monotonicity, farm-step violations, watchlist
+// coverage) and publishes the counts, so the dashboard's integrity strip is
+// drawn from measured values, not from claims. The dense rework adds two
+// more metadata blocks from lib/evidence.ts — held-out validation of the
+// waterfall (stage errors, range honesty, a walk-forward split) and a
+// one-group-per-protocol accounting of the whole snapshot — again metadata
+// only: the rows below are byte-identical to SONAR-4's first build.
 //
 // Deterministic by construction: rows sort by implied value descending with
 // slug as the tie-break, all maps iterate in sorted order, and no clock or
@@ -17,6 +26,7 @@ import { fileURLToPath } from 'node:url';
 import { buildModel, price, launchEligible, type Snapshot, type Protocol } from './lib/model.ts';
 import { FARMBOOK, FARMBOOK2, type FarmPlan } from './lib/farmbook.ts';
 import { templatePlan } from './lib/templates.ts';
+import { computeValidation, computeAccounting } from './lib/evidence.ts';
 import { buildDossier } from './vendor/makefun-board.ts';
 
 // Research corrections: these protocols record no token in the snapshot, but
@@ -114,19 +124,25 @@ function main(): void {
   rows.sort((a, b) => b.implied_value_usd - a.implied_value_usd || (a.slug < b.slug ? -1 : 1));
   rows.forEach((r, i) => { r.rank = i + 1; });
 
-  // Gate self-check: fail loudly rather than write an invalid board.
+  // Gate self-check: fail loudly rather than write an invalid board. The
+  // checks also count what they verify, and the counts go into the metadata
+  // as the integrity block — a board that reaches the write step below has
+  // measured zeroes and trues, and the dashboard shows exactly those.
   const problems: string[] = [];
+  let ranksContiguous = true;
+  let impliedMonotonic = true;
+  let stepViolations = 0;
   if (rows.length < 100 || rows.length > 4000) problems.push(`row count ${rows.length}`);
   for (const w of snap.watchlist) if (!rows.some((r) => r.slug === w)) problems.push(`watchlist missing ${w}`);
-  rows.forEach((r, i) => { if (r.rank !== i + 1) problems.push(`rank gap at ${r.slug}`); });
+  rows.forEach((r, i) => { if (r.rank !== i + 1) { ranksContiguous = false; problems.push(`rank gap at ${r.slug}`); } });
   for (let i = 1; i < rows.length; i++) {
-    if (rows[i].implied_value_usd > rows[i - 1].implied_value_usd) problems.push(`implied rises at rank ${i + 1}`);
+    if (rows[i].implied_value_usd > rows[i - 1].implied_value_usd) { impliedMonotonic = false; problems.push(`implied rises at rank ${i + 1}`); }
   }
   for (const r of rows) {
-    if (r.farm_steps.length < 3 || r.farm_steps.length > 12) problems.push(`steps count ${r.slug}`);
+    if (r.farm_steps.length < 3 || r.farm_steps.length > 12) { stepViolations++; problems.push(`steps count ${r.slug}`); }
     for (const s of r.farm_steps) {
       const n = s.trim().length;
-      if (n < 20 || n > 600) problems.push(`step length ${n} in ${r.slug}`);
+      if (n < 20 || n > 600) { stepViolations++; problems.push(`step length ${n} in ${r.slug}`); }
     }
   }
   if (problems.length > 0) throw new Error('gate self-check failed: ' + problems.slice(0, 8).join('; '));
@@ -139,7 +155,7 @@ function main(): void {
     }));
 
   const meta = {
-    model: 'SONAR-3',
+    model: 'SONAR-4',
     as_of: snap.as_of,
     scanned: snap.protocols.length,
     records_no_token: recordsNoToken.length,
@@ -150,6 +166,29 @@ function main(): void {
     loocv_median_error_pct: model.loocvMedianErrorPct,
     loocv_mean_error_pct: model.loocvMeanErrorPct,
     loocv_cases: model.loocvCases,
+    integrity: {
+      ranks_contiguous: ranksContiguous,
+      implied_non_increasing: impliedMonotonic,
+      farm_step_violations: stepViolations,
+      watchlist_covered: rows.filter((r) => r.watchlist).length,
+      watchlist_total: snap.watchlist.length,
+    },
+    // Composition counts for the dashboard's evidence panel — measured from
+    // the finished rows, so the panel never quotes a number the run did not
+    // itself produce.
+    evidence: {
+      template_rows: rows.filter((r) => r.farm.source === 'template').length,
+      safety_flagged_rows: rows.filter((r) => r.farm.safety).length,
+      already_trading_rows: rows.filter((r) => r.token_status === 'already-trading').length,
+    },
+    // Held-out validation of the waterfall itself (lib/evidence.ts): stage
+    // errors, range honesty and a walk-forward split, all recomputed from
+    // the snapshot on this run. Metadata only — no row is touched.
+    validation: computeValidation(snap, model.asOfMs),
+    // Every snapshot protocol in exactly one group, for the dashboard's
+    // accounting bar. computeAccounting asserts its eligible count against
+    // the rows above, so a bar that renders has already added up.
+    accounting: computeAccounting(snap, rows),
     categories,
   };
 
@@ -160,7 +199,7 @@ function main(): void {
   cpSync(join(root, 'screenshots'), join(outDir, 'screenshots'), { recursive: true });
   if (!existsSync(join(outDir, 'dossier.json'))) writeFileSync(join(outDir, 'dossier.json'), '');
   writeFileSync(join(outDir, 'dossier.json'), buildDossier(outDir, { text_max_bytes: 65536 }));
-  console.log(`SONAR-3: ${snap.protocols.length} scanned, ${recordsNoToken.length} record no token, ${rows.length} eligible rows, LOOCV median error ${model.loocvMedianErrorPct}% over ${model.loocvCases} peers`);
+  console.log(`SONAR-4: ${snap.protocols.length} scanned, ${recordsNoToken.length} record no token, ${rows.length} eligible rows, LOOCV median error ${model.loocvMedianErrorPct}% over ${model.loocvCases} peers`);
 }
 
 function round4(x: number): number {

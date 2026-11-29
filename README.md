@@ -1,18 +1,18 @@
-# SONAR-3 — Token Launch Radar
+# SONAR-4 — Token Launch Radar
 [![make.fun · token-radar-01](https://make.fun/badge/token-radar-01.svg)](https://make.fun/bounty/token-radar-01?utm_source=github&utm_medium=readme&utm_campaign=token-radar-01)
 [![rank](https://make.fun/badge/token-radar-01/SRamadhan-07/makefun-token-radar/rank.svg)](https://make.fun/bounty/token-radar-01/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=token-radar-01)
 [![reward](https://make.fun/badge/token-radar-01/SRamadhan-07/makefun-token-radar/reward.svg)](https://make.fun/bounty/token-radar-01?utm_source=github&utm_medium=readme&utm_campaign=token-radar-01)
 
 `make.fun bounty · token-radar-01` · `USDC pool · $1,325` · `first place · $1,000`
 
-SONAR-3 scans all 758 protocols in the sealed DefiLlama snapshot. Of those,
+SONAR-4 scans all 758 protocols in the sealed DefiLlama snapshot. Of those,
 342 record no token; the board ranks the 198 of them that also pass the
 launch-eligibility rule below — including all 40 watchlist protocols — by the
 value its token would carry if its record stayed as it is, and shows what to
 do about each one. An implied value here is this entry's own model output. It
 is not a prediction that a token will launch, and it is not financial advice.
 
-## The model (SONAR-3)
+## The model (SONAR-4)
 
 No name is hardcoded anywhere in the pricing path. The snapshot's tokenised
 protocols are the teachers: each gives a market observation of what one dollar
@@ -46,8 +46,8 @@ were never pre-token protocols. The funnel — 758 scanned → 342 record no
 token → 198 eligible → 198 ranked — is stated in `board.json` metadata and
 on the dashboard's model panel.
 
-Three things are new in SONAR-3 and exist because a point estimate alone
-overstates what this kind of model knows:
+Three things exist because a point estimate alone overstates what this kind
+of model knows:
 
 - **A range on every row.** The same waterfall rerun with the category's p25
   and p75 peer multiples, so each row shows an implied-value range, not a
@@ -68,9 +68,30 @@ CeDeFi). They stay on the board — coverage is the floor — but they are
 labelled in the data (`token_status`) and on the page, never passed off as
 pre-token opportunities.
 
+## What is new in SONAR-4
+
+The pricing maths is SONAR-3's, unchanged — SONAR-4's work is proof and
+presentation, and it does not pretend otherwise:
+
+- **An integrity strip on the dashboard**, drawn from an integrity block the
+  program measures during its own gate self-check and writes into
+  `board.json` metadata: ranks contiguous 1..N, implied values
+  non-increasing, farm-step violations counted (0 on this snapshot),
+  watchlist coverage 40/40, and the scanned → tokenless → ranked funnel.
+- **An evidence panel** that leads with the model's leave-one-out score —
+  median and mean error over the 128 tokenised peers, recomputed on every
+  run — plus the board's composition (researched vs template plans, safety
+  flags, confidence-grade distribution, median range width), every figure
+  counted from the run's own rows.
+- **Costed verdicts on the board itself**: each row's farm cell carries its
+  plan's total cost next to the status badge, and the detail view gives
+  capital, total cost and total time their own tiles instead of a text line.
+- **A white, light dashboard** — paper surfaces, slate ink, one teal accent —
+  replacing the dark theme, with sort-direction arrows on the board headers.
+
 ## The farm layer
 
-61 protocols carry **hand-researched farm plans** (researched 2026-11-24 and
+60 protocols carry **hand-researched farm plans** (researched 2026-11-24 and
 2026-11-27 from the protocols' own docs, apps and official channels), each
 with a status from one taxonomy — `points-live`, `yield-only`,
 `no-retail-farm`, `already-trading`, `cash-rewards`, `points-unverified`,
@@ -94,17 +115,19 @@ says there is nothing to farm is a research result, not a gap.
 
 ## The dashboard
 
-A static, offline page (no framework, no network references): a sortable
+A static, offline page (no framework, no network references) in a light,
+paper-white theme: an integrity strip under the header, then a sortable
 board (rank, implied value, TVL, growth) with search and faceted filters with
 counts — All / Watchlist / Early / Researched / Points live / Yield only /
 No retail farm / Already trading / Safety flags. Each row shows its implied
 value **and range**, its confidence grade, and its farm status badge with the
-points verdict as a tooltip. The detail view shows the full valuation
+plan's total cost printed beside it. The detail view shows the full valuation
 waterfall (TVL → ×multiple → ×growth → ×maturity → ×discount → implied),
-model inputs tagged by provenance (snapshot / derived / researched), and the
-complete farm plan, with red alert styling on do-not-deposit rows. A model
-panel states the methodology in plain words, the LOOCV error the run
-computed, and every category's peer count and multiples.
+model inputs tagged by provenance (snapshot / derived / researched), capital
+/ total cost / total time as their own tiles, and the complete farm plan,
+with red alert styling on do-not-deposit rows. An evidence panel leads with
+the LOOCV error the run computed; a model panel states the methodology in
+plain words and every category's peer count and multiples.
 
 The three screenshots are rendered with PIL from this program's own
 generated dataset, in the dashboard's palette, so the numbers in the
@@ -129,10 +152,11 @@ of emitting an invalid board. Two runs produce byte-identical outputs.
 
 ## Layout
 
-- `main.ts` — entry point: parse, price, attach farm plans, validate, write.
-- `lib/model.ts` — SONAR-3: peer multiples with winsorising and log-space
-  shrinkage, ranges, confidence grades, LOOCV validation.
-- `lib/farmbook.ts` — the 61 hand-researched farm plans as structured data.
+- `main.ts` — entry point: parse, price, attach farm plans, validate (and
+  publish the measured integrity/evidence metadata), write.
+- `lib/model.ts` — the SONAR model: peer multiples with winsorising and
+  log-space shrinkage, ranges, confidence grades, LOOCV validation.
+- `lib/farmbook.ts` — the 60 hand-researched farm plans as structured data.
 - `lib/templates.ts` — category-template plans for the remaining rows.
 - `dashboard/` — the page: `index.html`, `app.css`, `app.js`.
 - `screenshots/` — board, a researched detail view, the safety-flags filter.

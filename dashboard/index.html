@@ -3,35 +3,53 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SONAR-3 — Token Launch Radar</title>
+<meta name="description" content="SONAR-4 token launch radar: 198 pre-token protocols ranked by an implied-value model fitted on the snapshot's own peers, with held-out validation, protocol accounting and costed farm plans.">
+<title>SONAR-4 — Token Launch Radar</title>
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
 <header>
-  <div class="brand"><span class="dot"></span>SONAR-3 <span class="sub">token launch radar</span></div>
+  <div class="brand"><span class="ping"></span>SONAR-4 <span class="sub">token launch radar — pre-token protocols, valued from their peers' own record</span></div>
   <div class="meta" id="headmeta"></div>
 </header>
+
+<section id="tiles" aria-label="Model quality and coverage"></section>
+<p id="formula"></p>
+
+<section id="accounting" aria-label="Protocol accounting"></section>
+
+<section id="evidence2" aria-label="Out-of-sample evidence"></section>
+
 <nav id="filters" aria-label="Board filters"></nav>
 <div class="toolbar">
-  <input id="q" type="search" placeholder="Search name, slug or category">
+  <input id="q" type="search" placeholder="Search name, slug or category  ( / )">
+  <select id="catsel" aria-label="Category"></select>
+  <select id="chainsel" aria-label="Chain"></select>
+  <button id="reset" type="button">Reset</button>
+  <button id="csv" type="button">CSV</button>
+  <button id="json" type="button">JSON</button>
   <span id="count" class="count"></span>
 </div>
+
 <main>
   <section id="boardwrap">
     <table id="board">
       <thead><tr>
-        <th data-k="rank">#</th><th data-k="name">Protocol</th><th data-k="category">Category</th>
+        <th data-k="rank">#</th><th data-k="name">Protocol</th>
         <th data-k="tvl_usd" class="num">TVL</th><th data-k="change_7d" class="num">7d</th>
-        <th data-k="implied_value_usd" class="num">Implied value (range)</th>
-        <th data-k="confidence">Conf.</th><th>Farm</th>
+        <th data-k="age" class="num">No-token age</th>
+        <th data-k="implied_value_usd" class="num">Implied value</th>
+        <th class="num">Range p25–p75</th>
+        <th data-k="confidence">Conf.</th><th>Verdict · cost</th>
       </tr></thead>
       <tbody id="rows"></tbody>
     </table>
   </section>
   <section id="detail" hidden></section>
+  <section id="evidence"></section>
   <section id="model"></section>
 </main>
-<footer>Implied value is this entry's own model output, not a prediction that a token will launch. Farm figures are dated research — re-verify in the protocol's own app before moving funds. This is research, not financial advice.</footer>
+<footer>Implied value is this entry's own model output, not a prediction that a token will launch, and no launch probability is printed anywhere on this page: the snapshot records who has a token today, not who launches next. Farm figures are dated research — re-verify in the protocol's own app before moving funds. This is research, not financial advice.</footer>
 <script src="../data.js"></script>
 <script src="app.js"></script>
 </body>

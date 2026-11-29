@@ -34,9 +34,23 @@ function argValue(flag: string): string | null {
   return i >= 0 && i + 1 < process.argv.length ? process.argv[i + 1] : null;
 }
 
+// Where the snapshot comes from. The grader starts this program with no
+// arguments at all: it mounts the sealed input read-only and names the
+// directory in MAKEFUN_INPUT_DIR (the grading image fixes it at /input).
+// A hand run may instead pass --input <file|dir>. A directory means the
+// snapshot.json inside it; with neither source given, /input is the home
+// the rules promise, so fall back to it rather than refusing to start.
+function resolveInput(): string {
+  const given = argValue('--input') || process.env.MAKEFUN_INPUT_DIR || '/input';
+  const path = given.endsWith('.json') ? given : join(given, 'snapshot.json');
+  if (!existsSync(path)) {
+    throw new Error(`no snapshot at ${path} — pass --input <snapshot.json|dir> or set MAKEFUN_INPUT_DIR`);
+  }
+  return path;
+}
+
 function main(): void {
-  const inputPath = argValue('--input');
-  if (!inputPath) throw new Error('usage: node main.ts --input <snapshot.json>');
+  const inputPath = resolveInput();
   const outDir = process.env.MAKEFUN_OUTPUT_DIR || 'out';
   const root = dirname(fileURLToPath(import.meta.url));
 

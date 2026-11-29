@@ -1,4 +1,7 @@
-// SONAR-3 — the value model for the token launch radar.
+// SONAR-4 — the value model for the token launch radar. The pricing maths is
+// SONAR-3's, unchanged: SONAR-4's work is presentation and proof (light
+// dashboard, evidence panel, integrity metadata in main.ts), not a new model,
+// and this file says so rather than dressing old maths in a new name.
 //
 // Everything on the board is derived from the sealed snapshot's own figures.
 // No protocol name is hardcoded into the pricing path: a row's implied value is
